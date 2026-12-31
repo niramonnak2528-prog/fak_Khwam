@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>กระดานฝากข้อความถึงเพื่อน & ครู</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      font-family: "Noto Sans Thai", "Sarabun", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #fdfbf7;
+      background-image: radial-gradient(#e6dfd3 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      color: #2f2a24;
+    }
+    .note-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .note-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(47, 42, 36, 0.14); }
+    .note-highlight {
+      animation: popIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 0 3px #f59e0b, 0 14px 28px -8px rgba(245, 158, 11, 0.28);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92) translateY(10px); opacity: 0; }
+      60% { transform: scale(1.02) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .toast-anim { animation: slideUp 0.25s ease-out; }
+    @keyframes slideUp {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .tape {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(-1.5deg);
+      width: 68px; height: 20px; background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(0, 0, 0, 0.05); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      border-radius: 2px; pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-30 bg-[#fdfbf7]/90 backdrop-blur-md border-b border-amber-900/10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandBtn" type="button" class="flex items-center gap-2.5 text-left group shrink-0">
+        <span class="w-9 h-9 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center text-lg shadow-sm group-hover:rotate-6 transition-transform">💌</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-stone-800 leading-tight">ฝากข้อความถึงเพื่อน & ครู</h1>
+          <p class="text-[11px] text-stone-500 hidden sm:block">พื้นที่ส่งต่อความรู้สึกดีๆ ในห้องเรียน</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <nav class="flex items-center gap-1 sm:gap-1.5 bg-stone-200/70 p-1 rounded-full" aria-label="เมนูหลัก">
+          <button id="tabWrite" type="button" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>✍️</span><span class="hidden sm:inline">เขียนข้อความ</span><span class="sm:hidden">เขียน</span>
+          </button>
+          <button id="tabBoard" type="button" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>📋</span><span class="hidden sm:inline">บอร์ดข้อความ</span><span class="sm:hidden">บอร์ด</span>
+            <span id="navCount" class="ml-0.5 text-xs px-1.5 py-0.5 rounded-full bg-white/80 text-stone-700 font-semibold">0</span>
+          </button>
+        </nav>
+
+        <button id="adminToggleBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition flex items-center gap-1 whitespace-nowrap" title="โหมดแอดมิน">
+          <span id="adminToggleIcon">🔒</span><span id="adminToggleText" class="hidden sm:inline">แอดมิน</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <section id="viewWrite" class="max-w-xl mx-auto">
+      <div class="text-center mb-7">
+        <span class="inline-block text-xs font-semibold tracking-wide text-amber-800 bg-amber-100 border border-amber-200 px-3 py-1 rounded-full mb-3">บอกความในใจได้เต็มที่</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-stone-800 leading-snug">มีอะไรอยากบอกเพื่อน<br class="sm:hidden" /> หรือคุณครูไหม?</h2>
+        <p class="text-sm sm:text-base text-stone-500 mt-2">จะระบุชื่อหรือส่งแบบไม่เปิดเผยตัวตนก็ได้ กดส่งแล้วไปอ่านข้อความทั้งหมดบนบอร์ดกันเลย</p>
+      </div>
+
+      <form id="messageForm" class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-8 space-y-5 relative overflow-hidden">
+        <div>
+          <label for="inputTo" class="block text-sm font-semibold text-stone-700 mb-1.5">To (ถึงใคร) <span class="text-rose-500">*</span></label>
+          <input id="inputTo" name="to" type="text" required maxlength="60" placeholder="เช่น ครูสมชาย, มายด์ เลขที่ 12, เพื่อนๆ ห้อง ม.3/2" class="w-full px-4 py-3 rounded-2xl border border-stone-200 bg-stone-50/60 focus:bg-white focus:border-amber-400 focus:ring-4 focus:ring-amber-100 outline-none text-stone-800 placeholder:text-stone-400 transition" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="inputMessage" class="block text-sm font-semibold text-stone-700">ข้อความที่อยากบอก <span class="text-rose-500">*</span></label>
+            <span id="charCount" class="text-xs text-stone-400">0 / 500</span>
+          </div>
+          <textarea id="inputMessage" name="message" required rows="5" maxlength="500" placeholder="พิมพ์คำขอบคุณ กำลังใจ คำขอโทษ หรือเรื่องน่ารักๆ ที่อยากฝากถึง..." class="w-full px-4 py-3 rounded-2xl border border-stone-200 bg-stone-50/60 focus:bg-white focus:border-amber-400 focus:ring-4 focus:ring-amber-100 outline-none text-stone-800 placeholder:text-stone-400 transition resize-y min-h-[120px]"></textarea>
+        </div>
+
+        <div>
+          <label for="inputFrom" class="block text-sm font-semibold text-stone-700 mb-1.5">From (จากใคร) <span class="text-stone-400 font-normal text-xs">— ไม่บังคับ</span></label>
+          <input id="inputFrom" name="from" type="text" maxlength="60" placeholder="เว้นว่างไว้ได้ถ้าอยากส่งแบบไม่ระบุชื่อ" class="w-full px-4 py-3 rounded-2xl border border-stone-200 bg-stone-50/60 focus:bg-white focus:border-amber-400 focus:ring-4 focus:ring-amber-100 outline-none text-stone-800 placeholder:text-stone-400 transition" />
+        </div>
+
+        <div>
+          <span class="block text-sm font-semibold text-stone-700 mb-2">เลือกสีกระดาษโน้ต</span>
+          <div id="colorPicker" class="flex flex-wrap gap-2.5" role="radiogroup" aria-label="สีกระดาษโน้ต"></div>
+        </div>
+
+        <div class="pt-2">
+          <button id="submitBtn" type="submit" class="w-full py-3.5 px-6 rounded-2xl bg-stone-900 hover:bg-stone-800 disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+            <span id="submitBtnText">ส่งข้อความเลย</span><span>→</span>
+          </button>
+        </div>
+
+        <p class="text-[11px] text-center text-stone-400 pt-1">
+          <span id="storageModeNote">🌐 กำลังตรวจสอบการเชื่อมต่อ...</span>
+        </p>
+      </form>
+    </section>
+
+    <section id="viewBoard" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-stone-800">บอร์ดรวมข้อความทั้งหมด</h2>
+          <p class="text-sm text-stone-500 mt-1">มีทั้งหมด <span id="totalMessagesText" class="font-semibold text-stone-700">0</span> ข้อความที่ส่งเข้ามาแล้ว</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnRefresh" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 font-semibold text-sm shadow-sm transition">
+            <span>🔄</span><span>รีเฟรช</span>
+          </button>
+          <button id="btnGoWrite" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-semibold text-sm shadow-sm transition">
+            <span>✍️</span><span>เขียนข้อความเพิ่ม</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="adminBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm text-rose-800">
+        <div class="flex items-center gap-2 font-medium">
+          <span>🔓</span><span>โหมดแอดมินเปิดอยู่ — กดปุ่ม <strong>✕</strong> เพื่อลบข้อความใดก็ได้</span>
+        </div>
+        <button id="btnExitAdmin" type="button" class="px-3 py-1 rounded-xl bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">ออกจากโหมดแอดมิน</button>
+      </div>
+
+      <div class="bg-white/90 rounded-2xl border border-stone-200/80 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div class="relative flex-1">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm">🔍</span>
+          <input id="searchInput" type="search" placeholder="ค้นหาชื่อผู้รับ, ผู้ส่ง หรือคำในข้อความ..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 outline-none text-sm text-stone-800 transition" />
+        </div>
+        <select id="sortSelect" aria-label="เรียงลำดับ" class="px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-amber-400 outline-none text-sm text-stone-700 font-medium cursor-pointer">
+          <option value="newest">ล่าสุดก่อน</option>
+          <option value="oldest">เก่าสุดก่อน</optio
